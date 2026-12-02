@@ -3,12 +3,27 @@ import fetch, { RequestInit, Response } from 'node-fetch';
 
 import { ForbiddenError, TooManyRequestsError } from 'errors/apps-sdk-error';
 
+const parseRetryAfter = (response: Response): number | undefined => {
+  const value = response.headers?.get?.('retry-after')?.trim();
+  if (!value) {
+    return undefined;
+  }
+  if (/^\d+$/.test(value)) {
+    return Number(value);
+  }
+  const dateMs = Date.parse(value);
+  if (Number.isNaN(dateMs)) {
+    return undefined;
+  }
+  return Math.max(0, Math.ceil((dateMs - Date.now()) / 1000));
+};
+
 const handleFetchErrors = (response: Response): void => {
   if (response.status == StatusCodes.FORBIDDEN) {
     throw new ForbiddenError('Forbidden action');
   }
   if (response.status == StatusCodes.TOO_MANY_REQUESTS) {
-    throw new TooManyRequestsError('request limit exceeded');
+    throw new TooManyRequestsError('request limit exceeded', parseRetryAfter(response));
   }
 };
 

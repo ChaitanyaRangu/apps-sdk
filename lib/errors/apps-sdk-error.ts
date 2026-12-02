@@ -47,7 +47,13 @@ export class ForbiddenError extends BaseError {
 }
 
 export class TooManyRequestsError extends BaseError {
-  constructor(public message: string) {
+  /** Seconds to wait before retrying, taken from the `Retry-After` response header when present. */
+  public retryAfter?: number;
+
+  constructor(public message: string, retryAfter?: number) {
     super(ERROR_CODE.TOO_MANY_REQUESTS, message, StatusCodes.TOO_MANY_REQUESTS);
+    if (retryAfter !== undefined) {
+      this.retryAfter = retryAfter;
+    }
   }
 }
